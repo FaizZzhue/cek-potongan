@@ -1,0 +1,7 @@
+jenis,kunci,nilai,berlaku_mulai,catatan
+tarif_administrasi_persen,semua,10,2026-10-25,ilustratif
+tarif_diskon_persen,sku_terdaftar,5,2026-11-12,"ilustratif, diskon 50%"
+biaya_proses_rupiah,per_pesanan,1250,2026-10-25,angka dari sumber publik
+sku_terdaftar_diskon,BJU-01,ya,2026-11-12,rekaan
+sku_terdaftar_diskon,BJU-02,ya,2026-11-12,rekaan
+sku_terdaftar_diskon,AKS-02,ya,2026-11-12,rekaan

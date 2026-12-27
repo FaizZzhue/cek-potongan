@@ -24,7 +24,7 @@ export interface Stage2Context {
 }
 
 const discountSkuSchema = z.object({ sku: z.string().trim().min(1).max(120), activeFrom: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) });
-const shopPayloadSchema = z.object({ platform: z.string().trim().min(1).max(64), category: z.string().trim().min(1).max(64), discountSkus: z.array(discountSkuSchema).optional() });
+const shopPayloadSchema = z.object({ platform: z.string().trim().min(1).max(64), category: z.string().trim().min(1).max(64), discountSkus: z.array(discountSkuSchema).max(5000).optional() });
 const mappingPayloadSchema = z.object({
   format: z.string().trim().min(1).max(64).default("custom"),
   saveForReuse: z.boolean().optional(),

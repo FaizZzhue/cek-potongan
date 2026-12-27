@@ -13,7 +13,7 @@ import { buildPdfExport, formatCsvExport, type ExportAuditRow } from "./exporter
 
 const exportPayloadSchema = z.object({
   format: z.enum(["csv", "pdf"]),
-  resultIds: z.array(z.string().uuid()).optional(),
+  resultIds: z.array(z.string().uuid()).max(10000).optional(),
 });
 
 const deleteAccountSchema = z.object({

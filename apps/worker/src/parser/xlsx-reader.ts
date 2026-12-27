@@ -1,5 +1,6 @@
 import ExcelJS from "exceljs";
 import type { ParseReportFailure, RawSheetData } from "./types.js";
+import { verifyXlsxDecompressionBounds } from "./zip-guard.js";
 
 const TARGET_SHEET_PREFIX = "penghasilan";
 
@@ -38,6 +39,9 @@ function extractSheetRows(sheet: ExcelJS.Worksheet, remainingBudget: number): { 
 }
 
 export async function readXlsxBuffer(buffer: Uint8Array, maxRows: number): Promise<{ ok: true; sheets: RawSheetData[] } | ParseReportFailure> {
+  const zipCheck = await verifyXlsxDecompressionBounds(buffer);
+  if (!zipCheck.ok) return zipCheck;
+
   const workbook = new ExcelJS.Workbook();
   try {
     const nodeBuffer = Buffer.from(buffer.buffer, buffer.byteOffset, buffer.byteLength);

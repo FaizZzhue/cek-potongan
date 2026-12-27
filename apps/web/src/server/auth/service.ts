@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { feeRules, type Database } from "@cek-potongan/db";
+import { auditLogs, feeRules, type Database } from "@cek-potongan/db";
 import { isIllustrativeRulesAllowed, type EnvRecord } from "../config.js";
 import { jsonError, jsonOk } from "../http.js";
 import { resolveClientIp } from "../security/client-ip.js";
@@ -260,22 +260,28 @@ export async function handleAdminCreateFeeRule(ctx: AuthServiceContext, request:
     return jsonError(403, "ILLUSTRATIVE_RULES_DISABLED", "Aturan tarif ilustratif tidak diizinkan pada lingkungan ini.");
   }
 
-  const [created] = await ctx.db
-    .insert(feeRules)
-    .values({
-      platform: body.data.platform,
-      feeType: body.data.feeType,
-      category: body.data.category,
-      rate: body.data.rate ?? null,
-      fixedAmount: body.data.fixedAmount ?? null,
-      validFrom: body.data.validFrom,
-      validTo: body.data.validTo ?? null,
-      version: body.data.version,
-      sourceUrl: body.data.sourceUrl,
-      isIllustrative,
-      publishedAt: body.data.publish ? new Date() : null,
-    })
-    .returning();
+  const [created] = await ctx.db.transaction(async (tx) => {
+    const inserted = await tx
+      .insert(feeRules)
+      .values({
+        platform: body.data.platform,
+        feeType: body.data.feeType,
+        category: body.data.category,
+        rate: body.data.rate ?? null,
+        fixedAmount: body.data.fixedAmount ?? null,
+        validFrom: body.data.validFrom,
+        validTo: body.data.validTo ?? null,
+        version: body.data.version,
+        sourceUrl: body.data.sourceUrl,
+        isIllustrative,
+        publishedAt: body.data.publish ? new Date() : null,
+      })
+      .returning();
+    if (body.data.publish) {
+      await tx.insert(auditLogs).values({ userId: session.userId, action: "fee_rule_published" });
+    }
+    return inserted;
+  });
 
   return jsonOk({ rule: created }, 201);
 }

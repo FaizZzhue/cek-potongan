@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { IllustrativeBanner } from "@/components/IllustrativeBanner";
 import { NavbarActions } from "@/components/NavbarActions";
 import "./globals.css";
 
@@ -27,6 +28,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             <NavbarActions />
           </nav>
         </header>
+        <IllustrativeBanner />
         <main id="konten-utama" className="mx-auto max-w-4xl px-4 py-8">
           {children}
         </main>

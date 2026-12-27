@@ -1,0 +1,13 @@
+.git
+.gitignore
+.agents
+.env
+.env.*
+.tmp
+node_modules
+apps/web/.next
+coverage
+*.tsbuildinfo
+GEMINI.md
+PROJECT-CONTEXT.md
+todo-list.md

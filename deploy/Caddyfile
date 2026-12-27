@@ -1,0 +1,22 @@
+{$SITE_ADDRESS:https://localhost} {
+	{$CADDY_TLS_DIRECTIVE:tls internal}
+
+	log {
+		output stdout
+		format filter {
+			wrap json
+			fields {
+				request>uri query {
+					replace token REDACTED
+				}
+				request>headers>Cookie delete
+				request>headers>Authorization delete
+			}
+		}
+	}
+
+	reverse_proxy web:3000 {
+		header_up X-Real-IP {remote_host}
+		header_up -X-Forwarded-For
+	}
+}

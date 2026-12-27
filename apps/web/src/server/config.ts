@@ -16,9 +16,13 @@ export function validateProductionStartupConfig(env: EnvRecord = process.env): v
     throw new Error("BETTER_AUTH_SECRET minimal 32 karakter wajib diatur di produksi.");
   }
 
-  const hasEmailProvider = Boolean(env["SMTP_URL"]?.trim() || env["RESEND_API_KEY"]?.trim());
-  if (!hasEmailProvider) {
-    throw new Error("Pengirim email (SMTP_URL atau RESEND_API_KEY) wajib dikonfigurasi di produksi.");
+  const hasResend = Boolean(env["RESEND_API_KEY"]?.trim());
+  const hasSmtp = Boolean(env["SMTP_URL"]?.trim());
+  if (!hasResend && !hasSmtp) {
+    throw new Error("Pengirim email (RESEND_API_KEY atau SMTP_URL) wajib dikonfigurasi di produksi.");
+  }
+  if (hasResend && !env["EMAIL_FROM"]?.trim()) {
+    throw new Error("EMAIL_FROM wajib dikonfigurasi saat memakai RESEND_API_KEY di produksi.");
   }
 
   const hasTrustedHeader = Boolean(env["TRUSTED_IP_HEADER"]?.trim());

@@ -261,9 +261,17 @@ describe.runIf(Boolean(DATABASE_URL))("apps/web Stage 3 (results, CSV/PDF export
     expect(wildcardRates).toHaveLength(0);
     expect(siblingRates.length).toBeGreaterThan(0);
 
-    // Verify account_deleted logged with user_id = NULL.
+    // Verify account_deleted logged with user_id = NULL and delete_account:user:<id> rate limit key cleaned up.
     const delLogs = await client.db.select().from(auditLogs).where(eq(auditLogs.action, "account_deleted"));
     expect(delLogs.some((l) => l.userId === null)).toBe(true);
-    expect(cookieSibling.length).toBeGreaterThan(0);
+    expect(await client.db.select().from(authRateLimits).where(eq(authRateLimits.key, `delete_account:user:${userWildcard!.id}`))).toHaveLength(0);
+
+    // Rate limit on DELETE /api/v1/account is keyed by userId regardless of rotating IPs (5 wrong attempts -> 6th returns 429).
+    for (let i = 0; i < 5; i += 1) {
+      const fail = await accountDelete(makeJsonReq("/api/v1/account", { password: "Wrong!" }, "DELETE", { cookie: cookieSibling, "x-real-ip": `10.9.0.${i + 1}` }));
+      expect(fail.status).toBe(401);
+    }
+    const blocked = await accountDelete(makeJsonReq("/api/v1/account", { password: "Password123!" }, "DELETE", { cookie: cookieSibling, "x-real-ip": "10.9.0.99" }));
+    expect(blocked.status).toBe(429);
   });
 });

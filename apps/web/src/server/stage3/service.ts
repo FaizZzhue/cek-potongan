@@ -7,6 +7,7 @@ import { getAuthenticatedSession } from "../auth/guards.js";
 import { isIllustrativeRulesAllowed } from "../config.js";
 import { jsonError, jsonOk } from "../http.js";
 import { isCsrfOriginValid } from "../security/csrf.js";
+import { consumeRateLimit, MAX_IP_EMAIL_ATTEMPTS } from "../security/rate-limit.js";
 import { findOwnedAuditRun, findOwnedUpload, type Stage2Context } from "../stage2/service.js";
 import { buildPdfExport, formatCsvExport, type ExportAuditRow } from "./exporters.js";
 
@@ -258,6 +259,13 @@ export async function handleDeleteAccount(ctx: Stage2Context, request: Request):
   const session = await getAuthenticatedSession(ctx.auth, request.headers);
   if (!session) return jsonError(401, "UNAUTHORIZED", "Silakan masuk terlebih dahulu.");
 
+  // Rate limit strictly by userId (independent of IP) so rotating IPs cannot brute-force password confirmation.
+  const deleteRateKey = `delete_account:user:${session.userId}`;
+  const rateDecision = await consumeRateLimit(ctx.db, deleteRateKey, MAX_IP_EMAIL_ATTEMPTS);
+  if (!rateDecision.allowed) {
+    return jsonError(429, "RATE_LIMITED", "Terlalu banyak percobaan penghapusan akun. Coba lagi nanti.", { "retry-after": String(rateDecision.retryAfterSeconds) });
+  }
+
   const body = await parseJson(request, deleteAccountSchema);
   if (!body.ok) return body.response;
 
@@ -294,9 +302,11 @@ export async function handleDeleteAccount(ctx: Stage2Context, request: Request):
       await cancelAndDeleteBossJobs(ctx, parseJobIds, auditJobIds, bossTxDb);
     }
 
-    // Exact match on verifications.value (userId or email); literal suffix match on auth_rate_limits (immune to _ and %).
+    // Exact match on verifications.value (userId or email); literal suffix match on auth_rate_limits + userId delete key.
     await txDb.delete(verifications).where(sql`${verifications.value} = ${session.userId} OR lower(${verifications.value}) = ${lowerEmail}`);
-    await txDb.delete(authRateLimits).where(sql`${authRateLimits.key} LIKE '%:ip_email:%' AND right(${authRateLimits.key}, length(${rateLimitSuffix})) = ${rateLimitSuffix}`);
+    await txDb.delete(authRateLimits).where(
+      sql`(${authRateLimits.key} LIKE '%:ip_email:%' AND right(${authRateLimits.key}, length(${rateLimitSuffix})) = ${rateLimitSuffix}) OR ${authRateLimits.key} = ${deleteRateKey}`,
+    );
 
     await txDb.delete(users).where(eq(users.id, session.userId));
     await txDb.insert(auditLogs).values({ userId: null, action: "account_deleted" });

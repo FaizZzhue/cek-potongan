@@ -2,7 +2,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import PgBoss from "pg-boss";
-import { createDb, resolveSharedTempDir, type DatabaseClient } from "@cek-potongan/db";
+import { createDb, loadRootEnvIfPresent, resolveSharedTempDir, type DatabaseClient } from "@cek-potongan/db";
 import { createAppAuth, type AppAuth } from "./auth/auth-instance.js";
 import type { AuthServiceContext } from "./auth/service.js";
 import { getAppOrigin, validateProductionStartupConfig } from "./config.js";
@@ -33,6 +33,9 @@ const REPO_ROOT = path.resolve(RUNTIME_DIR, "../../../..");
 export function getWebRuntime(): WebRuntime {
   if (cachedRuntime) return cachedRuntime;
 
+  if (!process.env["VITEST"]) {
+    loadRootEnvIfPresent(REPO_ROOT);
+  }
   validateProductionStartupConfig(process.env);
   const databaseUrl = process.env["DATABASE_URL"];
   if (!databaseUrl) throw new Error("DATABASE_URL wajib diatur.");

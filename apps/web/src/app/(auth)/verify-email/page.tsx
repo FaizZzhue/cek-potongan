@@ -2,44 +2,39 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useState, type FormEvent } from "react";
+import { Suspense, useState, type FormEvent } from "react";
 
 function VerifyEmailContent() {
   const params = useSearchParams();
   const token = params.get("token")?.trim() ?? "";
-  const [state, setState] = useState<"idle" | "loading" | "success" | "error">(token ? "loading" : "idle");
+  const [state, setState] = useState<"ready" | "loading" | "success" | "error" | "idle">(token ? "ready" : "idle");
   const [message, setMessage] = useState("");
   const [resendEmail, setResendEmail] = useState("");
   const [resendStatus, setResendStatus] = useState("");
 
-  useEffect(() => {
+  async function onConfirmVerify() {
     if (!token) return;
-    let active = true;
-    fetch("/api/v1/auth/verify-email", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ token }),
-    })
-      .then(async (res) => {
-        const data = (await res.json()) as { message?: string; error?: { message?: string } };
-        if (!active) return;
-        if (res.ok) {
-          setState("success");
-          setMessage(data.message ?? "Email berhasil diverifikasi.");
-        } else {
-          setState("error");
-          setMessage(data.error?.message ?? "Token verifikasi tidak valid atau kedaluwarsa.");
-        }
-      })
-      .catch(() => {
-        if (!active) return;
-        setState("error");
-        setMessage("Gagal terhubung ke server.");
+    setState("loading");
+    setMessage("");
+    try {
+      const res = await fetch("/api/v1/auth/verify-email", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ token }),
       });
-    return () => {
-      active = false;
-    };
-  }, [token]);
+      const data = (await res.json()) as { message?: string; error?: { message?: string } };
+      if (res.ok) {
+        setState("success");
+        setMessage(data.message ?? "Email berhasil diverifikasi.");
+      } else {
+        setState("error");
+        setMessage(data.error?.message ?? "Token verifikasi tidak valid atau kedaluwarsa.");
+      }
+    } catch {
+      setState("error");
+      setMessage("Gagal terhubung ke server.");
+    }
+  }
 
   async function onResend(e: FormEvent) {
     e.preventDefault();
@@ -56,6 +51,14 @@ function VerifyEmailContent() {
   return (
     <section className="mx-auto max-w-md space-y-4 rounded-lg border border-slate-200 bg-white p-6">
       <h1 className="text-xl font-bold text-slate-900">Verifikasi Email</h1>
+      {state === "ready" && (
+        <div className="space-y-3">
+          <p className="text-sm text-slate-700">Tekan tombol di bawah untuk menyelesaikan verifikasi email akun Anda.</p>
+          <button type="button" onClick={onConfirmVerify} className="min-h-11 w-full rounded bg-teal-700 px-4 text-sm font-medium text-white hover:bg-teal-800">
+            Verifikasi Email Sekarang
+          </button>
+        </div>
+      )}
       {state === "loading" && <p role="status" aria-live="polite" className="text-sm text-slate-700">Memverifikasi tautan Anda...</p>}
       {state === "success" && (
         <div role="status" aria-live="polite" className="space-y-3 rounded border border-teal-300 bg-teal-50 p-4 text-sm text-teal-900">

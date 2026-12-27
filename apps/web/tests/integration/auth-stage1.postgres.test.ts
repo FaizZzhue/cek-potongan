@@ -101,8 +101,8 @@ describe.runIf(Boolean(DATABASE_URL))("apps/web Stage 1 auth, isolation, and rat
     const verRows = await client.db.select().from(verifications);
     expect(verRows.some((r) => r.identifier.includes(verifyToken))).toBe(false);
 
-    // Verify email -> login succeeds with HttpOnly cookie.
-    const verifyRes = await handleVerifyEmail(ctx, new Request(`${ORIGIN}/api/v1/auth/verify-email?token=${encodeURIComponent(verifyToken)}`));
+    // Verify email via POST (no GET state mutation) -> login succeeds with HttpOnly cookie.
+    const verifyRes = await handleVerifyEmail(ctx, makeJsonReq("/api/v1/auth/verify-email", { token: verifyToken }));
     expect(verifyRes.status).toBe(200);
 
     const loginRes = await handleLogin(ctx, makeJsonReq("/api/v1/auth/login", { email: "rina@toko.id", password: "Password123!" }, { "x-real-ip": "10.0.0.1" }));
@@ -144,7 +144,7 @@ describe.runIf(Boolean(DATABASE_URL))("apps/web Stage 1 auth, isolation, and rat
     const registerAndLogin = async (name: string, email: string, ip: string) => {
       await handleRegister(ctx, makeJsonReq("/api/v1/auth/register", { name, email, password: "Password123!" }, { "x-real-ip": ip }));
       const msg = [...(emailSender.outbox ?? [])].reverse().find((m) => m.purpose === "verify_email" && m.to === email);
-      await handleVerifyEmail(ctx, new Request(`${ORIGIN}/api/v1/auth/verify-email?token=${encodeURIComponent(extractTokenFromUrl(msg!.url))}`));
+      await handleVerifyEmail(ctx, makeJsonReq("/api/v1/auth/verify-email", { token: extractTokenFromUrl(msg!.url) }));
       const res = await handleLogin(ctx, makeJsonReq("/api/v1/auth/login", { email, password: "Password123!" }, { "x-real-ip": ip }));
       return extractCookieHeader(res);
     };

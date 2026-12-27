@@ -114,17 +114,16 @@ export async function handleResendVerification(ctx: AuthServiceContext, request:
 }
 
 export async function handleVerifyEmail(ctx: AuthServiceContext, request: Request): Promise<Response> {
-  const url = new URL(request.url);
-  let token = url.searchParams.get("token")?.trim() ?? "";
-  if (!token && request.method === "POST") {
-    const body = await parseJsonBody(request, verifyEmailSchema);
-    if (!body.ok) return body.response;
-    token = body.data.token;
+  const env = ctx.env ?? process.env;
+  if (!isCsrfOriginValid(request, env)) {
+    return jsonError(403, "CSRF_FORBIDDEN", "Origin permintaan tidak diizinkan.");
   }
-  if (!token) return jsonError(400, "VALIDATION_ERROR", "Token verifikasi wajib diisi.");
+
+  const body = await parseJsonBody(request, verifyEmailSchema);
+  if (!body.ok) return body.response;
 
   try {
-    await ctx.auth.api.verifyEmail({ query: { token }, headers: request.headers });
+    await ctx.auth.api.verifyEmail({ query: { token: body.data.token }, headers: request.headers });
     return jsonOk({ verified: true, message: "Email berhasil diverifikasi. Silakan masuk." });
   } catch {
     return jsonError(400, "INVALID_TOKEN", "Token verifikasi tidak valid atau sudah kedaluwarsa.");

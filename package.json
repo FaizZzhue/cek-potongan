@@ -1,0 +1,23 @@
+{
+  "name": "cek-potongan",
+  "private": true,
+  "type": "module",
+  "workspaces": ["packages/*", "apps/*"],
+  "scripts": {
+    "lint": "eslint packages apps vitest.config.ts",
+    "typecheck": "tsc --noEmit -p packages/audit-engine/tsconfig.json && tsc --noEmit -p packages/db/tsconfig.json && tsc --noEmit -p apps/worker/tsconfig.json && tsc --noEmit -p apps/web/tsconfig.json",
+    "test": "vitest run",
+    "test:audit-engine": "vitest run packages/audit-engine/tests",
+    "test:db": "vitest run packages/db/tests",
+    "test:worker": "vitest run apps/worker/tests"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^26.6.12",
+    "eslint": "^10.17.0",
+    "exceljs": "^4.4.0",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.77.0",
+    "vitest": "^5.1.2"
+  }
+}

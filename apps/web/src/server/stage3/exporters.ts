@@ -23,6 +23,7 @@ export interface ExportMetadata {
 const FORMULA_TRIGGER_PATTERN = /^[=+\-@\t\r]/;
 const CSV_DELIMITER = ";";
 const ILLUSTRATIVE_NOTICE = "TARIF ILUSTRATIF - DATA UJI BUKAN TARIF RESMI";
+const PDF_REPLACEMENT_NOTICE = "CATATAN: Sebagian karakter non-Latin/emoji pada nomor pesanan atau SKU diganti '?'. Gunakan ekspor CSV (UTF-8) untuk data asli lengkap.";
 
 export function sanitizeCsvTextCell(raw: string): string {
   const safe = FORMULA_TRIGGER_PATTERN.test(raw) ? `'${raw}` : raw;
@@ -83,9 +84,10 @@ export function formatCsvExport(rows: readonly ExportAuditRow[], meta: ExportMet
 }
 
 // Standard PDF Helvetica font only encodes WinAnsi characters; normalize & replace unsupported glyphs safely.
-export function sanitizePdfText(raw: string): string {
+export function sanitizePdfTextWithFlag(raw: string): { readonly text: string; readonly replaced: boolean } {
   const normalized = raw.normalize("NFKD").replace(/[\u0300-\u036f]/g, "");
   let result = "";
+  let replaced = false;
   for (const char of normalized) {
     const code = char.codePointAt(0) ?? 0;
     if (code >= 0x20 && code <= 0x7e) {
@@ -94,15 +96,30 @@ export function sanitizePdfText(raw: string): string {
       result += " ";
     } else {
       result += "?";
+      replaced = true;
     }
   }
-  return result;
+  return { text: result, replaced };
+}
+
+export function sanitizePdfText(raw: string): string {
+  return sanitizePdfTextWithFlag(raw).text;
 }
 
 export async function buildPdfExport(rows: readonly ExportAuditRow[], meta: ExportMetadata): Promise<Uint8Array> {
   const doc = await PDFDocument.create();
   const fontRegular = await doc.embedFont(StandardFonts.Helvetica);
   const fontBold = await doc.embedFont(StandardFonts.HelveticaBold);
+
+  let hadIdentifierReplacement = false;
+  const formattedLines = rows.map((row) => {
+    const safeOrder = sanitizePdfTextWithFlag(row.orderNo);
+    const safeSku = sanitizePdfTextWithFlag(row.sku ?? "-");
+    if (safeOrder.replaced || safeSku.replaced) hadIdentifierReplacement = true;
+    return sanitizePdfText(
+      `${safeOrder.text} | ${safeSku.text} | ${row.checkType} | ${row.status} | ${row.actual ?? "-"} | ${row.expected ?? "-"} | ${row.diff ?? "-"} | ${row.reason || "-"}`,
+    ).slice(0, 108);
+  });
 
   const pageWidth = 595;
   const pageHeight = 842;
@@ -121,6 +138,10 @@ export async function buildPdfExport(rows: readonly ExportAuditRow[], meta: Expo
       page.drawText(ILLUSTRATIVE_NOTICE, { x: marginX, y, size: 9, font: fontBold, color: rgb(0.7, 0.25, 0.05) });
       y -= 15;
     }
+    if (hadIdentifierReplacement) {
+      page.drawText(PDF_REPLACEMENT_NOTICE, { x: marginX, y, size: 8, font: fontBold, color: rgb(0.55, 0.2, 0.05) });
+      y -= 14;
+    }
     if (isFirstPage) {
       page.drawText(sanitizePdfText(`Total baris diekspor: ${rows.length}`), { x: marginX, y, size: 9, font: fontRegular, color: rgb(0.2, 0.25, 0.33) });
       y -= 16;
@@ -131,14 +152,11 @@ export async function buildPdfExport(rows: readonly ExportAuditRow[], meta: Expo
 
   drawHeader(true);
 
-  for (const row of rows) {
+  for (const line of formattedLines) {
     if (y < bottomLimit) {
       page = doc.addPage([pageWidth, pageHeight]);
       drawHeader(false);
     }
-    const line = sanitizePdfText(
-      `${row.orderNo} | ${row.sku ?? "-"} | ${row.checkType} | ${row.status} | ${row.actual ?? "-"} | ${row.expected ?? "-"} | ${row.diff ?? "-"} | ${row.reason || "-"}`,
-    ).slice(0, 108);
     page.drawText(line, { x: marginX, y, size: 8, font: fontRegular, color: rgb(0.1, 0.1, 0.1) });
     y -= lineHeight;
   }

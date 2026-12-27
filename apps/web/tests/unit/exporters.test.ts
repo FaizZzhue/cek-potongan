@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildPdfExport, formatCsvExport, sanitizeCsvTextCell, sanitizePdfText, type ExportAuditRow } from "../../src/server/stage3/exporters.js";
+import { buildPdfExport, formatCsvExport, sanitizeCsvTextCell, sanitizePdfText, sanitizePdfTextWithFlag, type ExportAuditRow } from "../../src/server/stage3/exporters.js";
 
 const SAMPLE_ROW: ExportAuditRow = {
   orderNo: "=HYPERLINK(\"http://evil\")",
@@ -35,8 +35,16 @@ describe("Stage 3 CSV and PDF exporters", () => {
     expect(csv).toContain(";44250;44750;-500;");
   });
 
-  it("sanitizes emoji & non-Latin characters for pdf-lib and exports 2,000 rows across multiple pages", async () => {
+  it("sanitizes emoji & non-Latin characters for pdf-lib, prints CSV referral notice when replaced, and exports 2,000 rows", async () => {
     expect(sanitizePdfText("BJU-🔥-日本語-é")).toBe("BJU-?-???-e");
+    expect(sanitizePdfTextWithFlag("BJU-🔥").replaced).toBe(true);
+    expect(sanitizePdfTextWithFlag("BJU-01").replaced).toBe(false);
+
+    const asciiRow: ExportAuditRow = { ...SAMPLE_ROW, orderNo: "ORD-001", sku: "BJU-01", reason: "selisih" };
+    const pdfAscii = await buildPdfExport([asciiRow], { auditId: "aud-ascii", hasIllustrativeRules: false });
+    const pdfReplaced = await buildPdfExport([SAMPLE_ROW], { auditId: "aud-rep", hasIllustrativeRules: false });
+    // Replaced PDF embeds the extra CSV referral notice line, making its uncompressed content larger.
+    expect(pdfReplaced.byteLength).toBeGreaterThan(pdfAscii.byteLength);
 
     const manyRows: ExportAuditRow[] = Array.from({ length: 2000 }, (_, i) => ({
       ...SAMPLE_ROW,

@@ -1,12 +1,60 @@
 # CekPotongan
 
-Aplikasi web untuk memeriksa potongan marketplace per pesanan terhadap aturan bertanggal, termasuk diskon biaya layanan untuk penjual UMK.
+[![CI](https://github.com/FaizZzhue/cek-potongan/actions/workflows/ci.yml/badge.svg)](https://github.com/FaizZzhue/cek-potongan/actions/workflows/ci.yml)
 
-## Prasyarat
-- Node.js 22+ (diuji pada Node.js 24) dan npm 10+
-- PostgreSQL 16 (bisa lewat Docker Desktop)
+**Status:** MVP — **siap deploy (Docker Compose terverifikasi lokal), belum di-deploy publik.**  
+*Bukan produk resmi Shopee atau marketplace mana pun. Seluruh pengujian saat ini memakai data sintetis, tarif ilustratif, dan kunci jawaban buatan sendiri.*
+
+---
+
+## Masalah (Hipotesis Awal) & Solusi
+- **Hipotesis masalah (belum divalidasi dengan penjual asli):** Penjual UMK dan admin keuangannya diperkirakan kesulitan mencocokkan potongan marketplace per pesanan—termasuk penerapan diskon biaya layanan 50% untuk SKU terdaftar yang berlaku mulai tanggal tertentu—jika diperiksa manual pada ratusan baris laporan `.xlsx`/`.csv`.
+- **Solusi:** CekPotongan adalah aplikasi monolit modular TypeScript yang mem-parse laporan penghasilan (membuang kolom data pribadi pembeli lewat *allowlist*), memproses audit di *background worker* terhadap aturan tarif bertanggal yang terkunci versinya, menampilkan selisih per jenis pemeriksaan beserta alasan, dan menyediakan ekspor CSV/PDF.
+
+---
+
+## Arsitektur
+
+```mermaid
+flowchart LR
+  Browser["Browser (Penjual / Admin)"] --> Proxy["Caddy Reverse Proxy (HTTPS, X-Real-IP, redaksi token log)"]
+  Proxy --> Web["apps/web (Next.js 15 + Better Auth)"]
+  Web -->|"Simpan file sementara (<= 24 jam)"| TempVol[("Volume temp_uploads")]
+  Web -->|"Antrean job (pg-boss)"| DB[("PostgreSQL 16 (Drizzle ORM)")]
+  Worker["apps/worker (pg-boss CLI)"] -->|"Baca & hapus file sementara"| TempVol
+  Worker -->|"Parse + Audit + Cleanup 23 jam"| DB
+  Worker --> Engine["packages/audit-engine (fungsi murni)"]
+  Web -.->|"Email verifikasi & reset (produksi)"| Resend["Resend HTTPS API"]
+```
+
+### Struktur Monorepo
+- `packages/audit-engine`: fungsi murni perhitungan & pencocokan tarif bertanggal (bilangan bulat rupiah).
+- `packages/db`: skema PostgreSQL + Drizzle ORM, migrasi, trigger penguncian aturan terbit, serta skrip migrasi/seed/admin.
+- `apps/worker`: parser `.xlsx`/`.csv` (pemetaan otomatis & manual, proteksi *zip-bomb*), job `pg-boss` transaksional, dan CLI daemon.
+- `apps/web`: Next.js App Router, autentikasi Better Auth, isolasi data lintas akun (`404`), unggah *streaming* (batas 10 MB), hasil audit terpaginasi, ekspor CSV/PDF, dan hapus data/akun.
+
+---
+
+## Tantangan Teknis yang Diselesaikan
+1. **Audit deterministik & dapat diulang:** `packages/audit-engine` lolos **606/606 baris** *(terhadap data sintetis dan kunci jawaban buatan sendiri)*. Aturan terbit dikunci dengan trigger PostgreSQL (`UPDATE`/`DELETE` ditolak), dan `audit_runs.config_snapshot` menyimpan salinan SKU diskon saat audit berjalan.
+2. **Keamanan parsing `.xlsx`/`.csv`:** Proteksi *zip-bomb* berbasis *streaming inflate* yang menghitung byte dekompresi aktual (tidak mempercayai ukuran deklarasi di header ZIP), batas 10 MB sebelum muat ke memori, normalisasi angka format Indonesia (`-1.250`), serta *allowlist* kolom agar data pribadi pembeli tidak pernah disimpan.
+3. **Antrean idempoten & bersih:** `pg-boss` dengan kebijakan `singleton`, kunci `SELECT ... FOR UPDATE`, pemisahan galat sementara vs fatal, serta pembersihan file sementara otomatis (ambang 23 jam).
+4. **Keamanan aplikasi & ekspor:** Autentikasi dengan verifikasi email wajib, token verifikasi ter-hash, rate-limit atomik (`IP+email`, per-IP, dan `userId`), CSRF origin check, CSP ketat tanpa `'unsafe-eval'` di produksi, netralisasi formula CSV (`=`, `+`, `-`, `@`, tab, CR), dan sanitasi karakter non-Latin/emoji pada PDF dengan rujukan ke CSV UTF-8.
+
+---
+
+## Tangkapan Layar & Video Demo
+*(Sebagai pengganti sementara sebelum deploy publik. Seluruh tangkapan layar dan video hanya memakai akun serta data uji; token verifikasi, `.env`, dan secret tidak ditampilkan.)*
+- Naskah video demo 3 menit dari laptop: [docs/DEMO-SCRIPT.md](docs/DEMO-SCRIPT.md)
+- Letakkan tangkapan layar uji Anda di `docs/screenshots/` (mis. `landing.png`, `audit-results.png`, `mobile-view.png`).
+
+---
 
 ## Menjalankan Secara Lokal (Dari Clone Sampai Hasil Audit)
+
+### Prasyarat
+- Node.js 22+ (diuji pada Node.js 24) dan npm 10+
+- PostgreSQL 16 (bisa lewat Docker Desktop)
 
 ### 1. Clone dan pasang dependensi
 ```bash
@@ -15,8 +63,7 @@ cd cek-potongan
 npm install
 ```
 
-### 2. Siapkan konfigurasi `.env`
-Salin `.env.example` menjadi `.env` di root repositori:
+### 2. Siapkan `.env`
 ```bash
 # PowerShell
 Copy-Item .env.example .env
@@ -24,10 +71,9 @@ Copy-Item .env.example .env
 # macOS / Linux
 cp .env.example .env
 ```
-Pastikan `DATABASE_URL` dan `TEMP_UPLOAD_DIR` di `.env` tidak kosong. Baik `apps/web` maupun `apps/worker` membaca `.env` root dan menyelesaikan `TEMP_UPLOAD_DIR` relatif terhadap root repositori sehingga keduanya berbagi folder sementara yang sama.
+Pastikan `DATABASE_URL` dan `TEMP_UPLOAD_DIR` tidak kosong. Baik `apps/web` maupun `apps/worker` membaca `.env` root dan me-resolve `TEMP_UPLOAD_DIR` relatif terhadap root repositori.
 
 ### 3. Nyalakan PostgreSQL 16
-Jika menggunakan Docker:
 ```bash
 docker run -d --name cek-potongan-pg \
   -e POSTGRES_USER=postgres \
@@ -35,59 +81,45 @@ docker run -d --name cek-potongan-pg \
   -e POSTGRES_DB=cek_potongan \
   -p 5432:5432 postgres:16-alpine
 ```
+*(Jika port `5432` bentrok dengan PostgreSQL lokal, gunakan `-p 5433:5432` dan ubah port di `.env` menjadi `5433`.)*
 
-### 4. Jalankan migrasi dan seed aturan ilustratif
+### 4. Migrasi & seed aturan ilustratif (idempoten)
 ```bash
 npm run db:migrate
 npm run db:seed:illustrative
 ```
-`db:seed:illustrative` hanya berjalan jika `ALLOW_ILLUSTRATIVE_RULES=true` dan bersifat idempoten (aman dijalankan ulang).
+`db:seed:illustrative` hanya berjalan jika `ALLOW_ILLUSTRATIVE_RULES=true`.
 
 ### 5. Jalankan worker dan web di dua terminal terpisah
-**Terminal 1 — Worker (`pg-boss` parse, audit, dan pembersihan file 23 jam):**
 ```bash
+# Terminal 1 — Worker
 npm --workspace @cek-potongan/worker run dev
-```
-*(Untuk mode tanpa watch: `npm --workspace @cek-potongan/worker run start`.)*
 
-**Terminal 2 — Web (Next.js):**
-```bash
+# Terminal 2 — Web
 npm --workspace @cek-potongan/web run dev
 ```
 
 ### 6. Alur Uji Lengkap di Browser
-1. Buka `http://localhost:3000/register`, daftarkan akun baru.
-2. Di mode pengembangan, tautan verifikasi dicetak di konsol **Terminal 2 (web)** dengan awalan `[DEV EMAIL] purpose=verify_email ...`.
-3. Buka tautan tersebut di browser (`/verify-email?token=...`), lalu klik tombol **Verifikasi Email Sekarang**.
-4. Masuk di `http://localhost:3000/login`.
-5. Buka `http://localhost:3000/shop`, buat profil toko (platform `shopee`, kategori `busana`, dan daftarkan SKU diskon: `BJU-01`, `BJU-02`, `TAS-01` dengan tanggal aktif `2026-11-05`).
-6. Buka `http://localhost:3000/uploads/new` dan unggah berkas sintetis `docs/Income_sintetis_shopee.xlsx`.
-7. Worker di Terminal 1 otomatis memproses `parse-upload` lalu `run-audit` dan menghapus berkas sementara setelah selesai.
-8. Buka halaman hasil audit (`/audits/<id>`) untuk memeriksa **606 baris hasil**, mengunduh ekspor **CSV** atau **PDF**, dan mencoba penghapusan akun di `/settings`.
+1. Buka `http://localhost:3000/register`, daftarkan akun uji.
+2. Ambil tautan `[DEV EMAIL] purpose=verify_email ...` dari konsol **Terminal 2 (web)**, buka di browser, lalu klik **Verifikasi Email Sekarang**.
+3. Masuk di `http://localhost:3000/login`.
+4. Buka `http://localhost:3000/shop`, buat profil toko (`shopee`, kategori `busana`, SKU diskon `BJU-01`, `BJU-02`, `TAS-01` dengan tanggal aktif `2026-11-05`).
+5. Buka `http://localhost:3000/uploads/new` dan unggah `docs/Income_sintetis_shopee.xlsx`.
+6. Worker memproses `parse-upload` → `run-audit` dan menghapus file sementara. Buka `/audits/<id>` untuk melihat **606/606 hasil** *(terhadap data sintetis dan kunci jawaban buatan sendiri)*, ekspor CSV/PDF, dan uji hapus akun di `/settings`.
 
-## Mode Produksi & Catatan Keamanan
-- Build dan jalankan produksi:
+### Deploy Docker Compose & Pengujian
+- Panduan deploy produksi/demo, backup terenkripsi `age`, uji pemulihan, dan rollback: [deploy/DEPLOYMENT.md](deploy/DEPLOYMENT.md)
+- Pengujian lokal penuh:
   ```bash
+  npm run lint
+  npm run typecheck
   npm --workspace @cek-potongan/web run build
-  npm --workspace @cek-potongan/web run start
+  npm run test
   ```
-- Di mode produksi (`NODE_ENV=production`), CSP **tidak** mengizinkan `'unsafe-eval'`, dan endpoint autentikasi wajib berjalan di belakang reverse proxy tepercaya (`TRUSTED_IP_HEADER` atau `TRUSTED_PROXY_COUNT >= 1`), `BETTER_AUTH_SECRET` minimal 32 karakter, serta penyedia email (`SMTP_URL` atau `RESEND_API_KEY`). Tanpa itu, permintaan produksi akan ditolak (`503 PROXY_IP_REQUIRED` atau gagal start) sesuai rancangan.
-- Di mode produksi, tetapkan juga batas memori container pada proses worker (`mem_limit` / `resources.limits.memory`) karena `--max-old-space-size` tidak membatasi seluruh alokasi `Buffer` off-heap.
 
-## Mengangkat Admin Pertama
-```bash
-# PowerShell
-$env:DATABASE_URL="postgresql://postgres:postgres@127.0.0.1:5432/cek_potongan"
-npx tsx packages/db/src/scripts/promote-admin.ts email-admin@toko.id
-```
+---
 
-## Pengujian & Pemeriksaan Kualitas
-```bash
-npm run lint
-npm run typecheck
-npm --workspace @cek-potongan/web run build
-
-# Seluruh tes unit + integrasi PostgreSQL (termasuk uji asap dua proses HTTP)
-# Set DATABASE_URL ke database uji yang kosong/terpisah sebelum menjalankan:
-npm run test
-```
+## Keterbatasan & Hal yang Belum Divalidasi
+- **Belum di-deploy publik:** Belum memiliki domain, VPS, akun Resend terverifikasi, dan penyimpanan backup off-site; sertifikat Let's Encrypt dan pengiriman email ke Resend sungguhan belum diverifikasi.
+- **Belum divalidasi dengan penjual & laporan asli:** Kesulitan penjual masih merupakan hipotesis awal; seluruh data uji, tarif, dan kunci jawaban bersifat sintetis/ilustratif.
+- **Asumsi format laporan:** Keberadaan kolom SKU dan jumlah barang pada laporan penghasilan asli, serta acuan tanggal perhitungan tarif (tanggal pesan vs tanggal cair), masih asumsi yang perlu diverifikasi pada ekspor laporan marketplace sungguhan.

@@ -1,0 +1,16 @@
+@import "tailwindcss";
+
+:root {
+  --bg-page: #f8fafc;
+  --bg-surface: #ffffff;
+  --text-primary: #0f172a;
+  --text-secondary: #334155;
+  --border-default: #cbd5e1;
+  --accent-primary: #0f766e;
+  --accent-hover: #115e59;
+}
+
+body {
+  background-color: var(--bg-page);
+  color: var(--text-primary);
+}

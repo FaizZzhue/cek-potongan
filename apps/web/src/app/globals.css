@@ -8,9 +8,16 @@
   --border-default: #cbd5e1;
   --accent-primary: #0f766e;
   --accent-hover: #115e59;
+  --hero-sky-top: #2563eb;
+  --hero-sky-mid: #3b82f6;
+  --hero-sky-bottom: #60a5fa;
 }
 
 body {
   background-color: var(--bg-page);
   color: var(--text-primary);
+}
+
+.bg-hero-sky {
+  background: linear-gradient(180deg, var(--hero-sky-top) 0%, var(--hero-sky-mid) 58%, var(--hero-sky-bottom) 100%);
 }

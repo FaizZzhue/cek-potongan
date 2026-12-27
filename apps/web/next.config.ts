@@ -1,5 +1,12 @@
+import fs from "node:fs";
+import path from "node:path";
 import type { NextConfig } from "next";
 import { buildGlobalSecurityHeaders } from "./src/server/security/headers";
+
+const rootEnvPath = path.resolve(process.cwd(), "../../.env");
+if (fs.existsSync(rootEnvPath) && typeof process.loadEnvFile === "function") {
+  process.loadEnvFile(rootEnvPath);
+}
 
 const nextConfig: NextConfig = {
   transpilePackages: ["@cek-potongan/db", "@cek-potongan/audit-engine", "@cek-potongan/worker"],

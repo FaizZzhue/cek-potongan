@@ -6,6 +6,8 @@
   "scripts": {
     "lint": "eslint packages apps vitest.config.ts",
     "typecheck": "tsc --noEmit -p packages/audit-engine/tsconfig.json && tsc --noEmit -p packages/db/tsconfig.json && tsc --noEmit -p apps/worker/tsconfig.json && tsc --noEmit -p apps/web/tsconfig.json",
+    "db:migrate": "npm --workspace @cek-potongan/db run migrate",
+    "db:seed:illustrative": "npm --workspace @cek-potongan/db run seed:illustrative",
     "test": "vitest run",
     "test:audit-engine": "vitest run packages/audit-engine/tests",
     "test:db": "vitest run packages/db/tests",

@@ -17,6 +17,8 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "drizzle-kit migrate"
+    "db:migrate": "drizzle-kit migrate",
+    "migrate": "tsx src/scripts/migrate.ts",
+    "seed:illustrative": "tsx src/scripts/seed-illustrative-rules.ts"
   }
 }

@@ -3,10 +3,12 @@ export interface SecurityHeaderEntry {
   readonly value: string;
 }
 
-export function buildContentSecurityPolicy(): string {
+export function buildContentSecurityPolicy(isProduction: boolean = true): string {
+  // Next.js `next dev` requires 'unsafe-eval' for webpack eval-source-map / Fast Refresh.
+  const scriptSrc = isProduction ? "script-src 'self' 'unsafe-inline'" : "script-src 'self' 'unsafe-inline' 'unsafe-eval'";
   return [
     "default-src 'self'",
-    "script-src 'self' 'unsafe-inline'",
+    scriptSrc,
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data:",
     "font-src 'self'",
@@ -20,7 +22,7 @@ export function buildContentSecurityPolicy(): string {
 
 export function buildGlobalSecurityHeaders(isProduction: boolean): SecurityHeaderEntry[] {
   const headers: SecurityHeaderEntry[] = [
-    { key: "Content-Security-Policy", value: buildContentSecurityPolicy() },
+    { key: "Content-Security-Policy", value: buildContentSecurityPolicy(isProduction) },
     { key: "X-Frame-Options", value: "DENY" },
     { key: "X-Content-Type-Options", value: "nosniff" },
     { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },

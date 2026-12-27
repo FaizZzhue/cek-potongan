@@ -1,7 +1,8 @@
 import os from "node:os";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import PgBoss from "pg-boss";
-import { createDb, type DatabaseClient } from "@cek-potongan/db";
+import { createDb, resolveSharedTempDir, type DatabaseClient } from "@cek-potongan/db";
 import { createAppAuth, type AppAuth } from "./auth/auth-instance.js";
 import type { AuthServiceContext } from "./auth/service.js";
 import { getAppOrigin, validateProductionStartupConfig } from "./config.js";
@@ -26,6 +27,9 @@ export function setWebRuntimeForTests(runtime: WebRuntime | null): void {
   cachedBossPromise = null;
 }
 
+const RUNTIME_DIR = path.dirname(fileURLToPath(import.meta.url));
+const REPO_ROOT = path.resolve(RUNTIME_DIR, "../../../..");
+
 export function getWebRuntime(): WebRuntime {
   if (cachedRuntime) return cachedRuntime;
 
@@ -35,7 +39,8 @@ export function getWebRuntime(): WebRuntime {
 
   const isProduction = process.env["NODE_ENV"] === "production";
   const secret = process.env["BETTER_AUTH_SECRET"] ?? "dev-only-secret-change-me-in-production-32chars";
-  const tempDir = process.env["TEMP_UPLOAD_DIR"] ?? path.join(os.tmpdir(), "cek-potongan-uploads");
+  const rawTempDir = process.env["TEMP_UPLOAD_DIR"]?.trim();
+  const tempDir = rawTempDir ? resolveSharedTempDir(rawTempDir, REPO_ROOT) : path.join(os.tmpdir(), "cek-potongan-uploads");
   const dbClient = createDb(databaseUrl);
   const emailSender = createEmailSender(process.env);
   const auth = createAppAuth({ db: dbClient.db, emailSender, baseURL: getAppOrigin(process.env), secret, isProduction });

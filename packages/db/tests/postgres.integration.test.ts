@@ -4,6 +4,7 @@ import { eq } from "drizzle-orm";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createDb, type DatabaseClient } from "../src/client.js";
+import { seedIllustrativeRules } from "../src/scripts/seed-illustrative-rules.js";
 import { auditLogs, auditResults, auditRuns, columnMappings, discountSkus, feeLines, feeRules, orderLines, shops, uploads, users } from "../src/schema/index.js";
 
 const CURRENT_DIR = path.dirname(fileURLToPath(import.meta.url));
@@ -170,5 +171,17 @@ describe.runIf(Boolean(DATABASE_URL))("packages/db PostgreSQL integration", () =
     expect(await client.db.select().from(shops).where(eq(shops.userId, user!.id))).toHaveLength(0);
     const [remainingLog] = await client.db.select().from(auditLogs).where(eq(auditLogs.id, logRow!.id));
     expect(remainingLog?.userId).toBeNull();
+  });
+
+  it("rejects illustrative seed without ALLOW_ILLUSTRATIVE_RULES=true and stays idempotent when enabled", async () => {
+    await expect(seedIllustrativeRules(DATABASE_URL!, { ALLOW_ILLUSTRATIVE_RULES: "false" })).rejects.toThrow(/ALLOW_ILLUSTRATIVE_RULES=true/);
+
+    const first = await seedIllustrativeRules(DATABASE_URL!, { ALLOW_ILLUSTRATIVE_RULES: "true" });
+    expect(first.insertedCount).toBe(3);
+    expect(first.skippedCount).toBe(0);
+
+    const second = await seedIllustrativeRules(DATABASE_URL!, { ALLOW_ILLUSTRATIVE_RULES: "true" });
+    expect(second.insertedCount).toBe(0);
+    expect(second.skippedCount).toBe(3);
   });
 });

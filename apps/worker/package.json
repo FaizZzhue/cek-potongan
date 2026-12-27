@@ -13,6 +13,8 @@
     "pg-boss": "^10.0.0"
   },
   "scripts": {
+    "start": "tsx src/cli.ts",
+    "dev": "tsx watch src/cli.ts",
     "typecheck": "tsc --noEmit"
   }
 }

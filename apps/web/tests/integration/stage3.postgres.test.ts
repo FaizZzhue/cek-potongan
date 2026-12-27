@@ -273,5 +273,19 @@ describe.runIf(Boolean(DATABASE_URL))("apps/web Stage 3 (results, CSV/PDF export
     }
     const blocked = await accountDelete(makeJsonReq("/api/v1/account", { password: "Password123!" }, "DELETE", { cookie: cookieSibling, "x-real-ip": "10.9.0.99" }));
     expect(blocked.status).toBe(429);
+
+    // Deleting a@x.com must NOT delete ba@x.com rate-limit keys.
+    const cookieShort = await registerVerifyLogin("User A", "a@x.com", "10.2.2.1");
+    await registerVerifyLogin("User BA", "ba@x.com", "10.2.2.2");
+    await resetPost(makeJsonReq("/api/v1/auth/reset", { email: "a@x.com" }, "POST", { "x-real-ip": "10.2.2.1" }));
+    await resetPost(makeJsonReq("/api/v1/auth/reset", { email: "ba@x.com" }, "POST", { "x-real-ip": "10.2.2.2" }));
+
+    const delShort = await accountDelete(makeJsonReq("/api/v1/account", { password: "Password123!" }, "DELETE", { cookie: cookieShort, "x-real-ip": "10.2.2.1" }));
+    expect(delShort.status).toBe(200);
+
+    const aRates = await client.db.select().from(authRateLimits).where(sql`right(${authRateLimits.key}, length(':a@x.com')) = ':a@x.com'`);
+    const baRates = await client.db.select().from(authRateLimits).where(sql`right(${authRateLimits.key}, length(':ba@x.com')) = ':ba@x.com'`);
+    expect(aRates).toHaveLength(0);
+    expect(baRates.length).toBeGreaterThan(0);
   });
 });

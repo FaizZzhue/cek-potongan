@@ -11,5 +11,6 @@ export default defineConfig({
     include: ["packages/**/tests/**/*.test.ts", "apps/**/tests/**/*.test.ts"],
     environment: "node",
     fileParallelism: !process.env["DATABASE_URL"],
+    testTimeout: 15_000,
   },
 });

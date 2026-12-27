@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { access, mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, inArray } from "drizzle-orm";
 import type PgBoss from "pg-boss";
 import type { Pool } from "pg";
 import { z } from "zod";
@@ -143,7 +143,28 @@ export async function handleListShopUploads(ctx: Stage2Context, request: Request
   if (!owned) return jsonError(404, "NOT_FOUND", "Toko tidak ditemukan.");
 
   const rows = await ctx.db.select().from(uploads).where(eq(uploads.shopId, shopId)).orderBy(desc(uploads.createdAt));
-  return jsonOk({ uploads: rows });
+  if (rows.length === 0) return jsonOk({ uploads: [] });
+
+  const uploadIds = rows.map((r) => r.id);
+  const runs = await ctx.db
+    .select({ id: auditRuns.id, uploadId: auditRuns.uploadId, status: auditRuns.status, startedAt: auditRuns.startedAt })
+    .from(auditRuns)
+    .where(inArray(auditRuns.uploadId, uploadIds))
+    .orderBy(desc(auditRuns.startedAt));
+
+  const latestByUpload = new Map<string, { id: string; status: string }>();
+  for (const run of runs) {
+    if (!latestByUpload.has(run.uploadId)) {
+      latestByUpload.set(run.uploadId, { id: run.id, status: run.status });
+    }
+  }
+
+  return jsonOk({
+    uploads: rows.map((r) => {
+      const latest = latestByUpload.get(r.id);
+      return { ...r, latestAuditId: latest?.id ?? null, latestAuditStatus: latest?.status ?? null };
+    }),
+  });
 }
 
 export async function handleUploadReport(ctx: Stage2Context, request: Request, shopId: string): Promise<Response> {

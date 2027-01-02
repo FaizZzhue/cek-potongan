@@ -52,7 +52,7 @@ export default function HomePage() {
           </h1>
 
           <p className="mt-3 max-w-xl text-sm text-blue-50 sm:text-base">
-            Berangkat dari kebijakan potongan berlapis marketplace (termasuk biaya proses pesanan sejak Juli 2025 dan diskon biaya layanan 50% UMK pada Permen UMKM No. 3/2026), CekPotongan membantu memeriksa setiap baris laporan terhadap aturan tarif bertanggal.
+            Berangkat dari pemberitaan Permen UMKM No. 3/2026 dan kebijakan biaya marketplace 2025–2026 (kesulitan penjual memeriksa potongan masih berupa hipotesis yang belum divalidasi), CekPotongan membantu memeriksa setiap baris laporan terhadap aturan tarif bertanggal.
           </p>
 
           <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
@@ -192,7 +192,7 @@ export default function HomePage() {
           <h2 id="catatan-jujur-judul" className="text-base font-semibold text-slate-900">Catatan Transparansi &amp; Batasan MVP</h2>
           <ul className="mt-3 list-disc space-y-1.5 pl-5 text-sm text-slate-700">
             <li>Bukan produk resmi Shopee atau marketplace mana pun, dan tidak meminta kredensial akun marketplace Anda.</li>
-            <li>Masih berstatus MVP (siap deploy lewat Docker Compose, belum di-deploy publik). Kebutuhan disusun dari riset sekunder (regulasi, berita, jurnal, dan dokumentasi publik), namun belum divalidasi dengan berkas <code className="rounded bg-slate-200 px-1">.xlsx</code> mentah asli penjual.</li>
+            <li>Masih berstatus MVP (siap deploy lewat Docker Compose, belum di-deploy publik). Proyek berbasis riset sekunder tanpa wawancara, survei, atau observasi pengguna; kesulitan penjual memeriksa potongan masih hipotesis dan belum divalidasi dengan berkas <code className="rounded bg-slate-200 px-1">.xlsx</code> asli penjual.</li>
             <li>Pengujian dilakukan terhadap data sintetis dan kunci jawaban buatan sendiri dengan tarif contoh yang bersifat ilustratif.</li>
             <li>Tanpa aturan atau data lengkap, hasil pemeriksaan ditandai <code className="rounded bg-slate-200 px-1">tidak_dapat_dipastikan</code>, tidak pernah dianggap sesuai.</li>
           </ul>

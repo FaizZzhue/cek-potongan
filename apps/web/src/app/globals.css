@@ -1,23 +1,242 @@
 @import "tailwindcss";
 
 :root {
-  --bg-page: #f8fafc;
-  --bg-surface: #ffffff;
-  --text-primary: #0f172a;
-  --text-secondary: #334155;
-  --border-default: #cbd5e1;
-  --accent-primary: #0f766e;
-  --accent-hover: #115e59;
-  --hero-sky-top: #2563eb;
-  --hero-sky-mid: #3b82f6;
-  --hero-sky-bottom: #60a5fa;
+  --color-brand: #0a4fa8;
+  --color-brand-hover: #083d84;
+  --color-brand-active: #1d6fd6;
+  --color-sky-top: #1260bd;
+  --color-sky-mid: #1e74d2;
+  --color-sky-soft: #a9dbff;
+  --color-sky-bottom: #ffffff;
+  --color-accent-yellow: #ffd84d;
+  --color-accent-yellow-hover: #f2c938;
+  --color-accent-pink: #ffc9dd;
+  --color-faq-cream: #fff6d1;
+  --color-lens-start: #ffe56b;
+  --color-lens-mid: #ff9a3d;
+  --color-lens-end: #f0529c;
+  --color-bar-ok: #348be8;
+  --color-bar-admin: #e0641f;
+  --color-danger-rust: #b23a0e;
+  --color-status-ok: #0b6b4f;
+  --color-status-diff: #b23a0e;
+  --color-status-unknown: #5b4a9e;
+  --color-cta-ring: #3c93e0;
+  --color-surface-tint: #eaf5ff;
+  --color-surface-selected: #ebf4ff;
+  --color-surface: #ffffff;
+  --color-border: #dce7f4;
+  --color-ink: #0f2238;
+  --color-ink-muted: #46596f;
+  --shadow-hero-chip: 0 14px 30px rgba(8, 60, 130, 0.24);
+  --shadow-stack-card: 0 -8px 28px rgba(8, 60, 130, 0.18);
 }
 
 body {
-  background-color: var(--bg-page);
-  color: var(--text-primary);
+  background-color: var(--color-surface-tint);
+  color: var(--color-ink);
+  font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
 }
 
-.bg-hero-sky {
-  background: linear-gradient(180deg, var(--hero-sky-top) 0%, var(--hero-sky-mid) 58%, var(--hero-sky-bottom) 100%);
+h1, h2, h3, h4, .cp-display {
+  font-family: var(--font-display), var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: -0.02em;
+}
+
+/* Latar langit berawan untuk bagian pembuka beranda */
+.bg-cp-hero-sky {
+  background:
+    radial-gradient(ellipse 22% 9% at 8% 74%, var(--color-surface) 40%, transparent),
+    radial-gradient(ellipse 30% 11% at 94% 82%, var(--color-surface) 40%, transparent),
+    radial-gradient(ellipse 60% 14% at 35% 100%, var(--color-surface) 45%, transparent),
+    linear-gradient(180deg, var(--color-sky-top) 0%, var(--color-sky-mid) 42%, var(--color-sky-soft) 75%, var(--color-sky-bottom) 100%);
+}
+
+/* Kartu chip & hiasan melayang pada halaman non-dashboard */
+@keyframes cp-float {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes cp-float-ornament {
+  0%, 100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-8px) rotate(1.5deg);
+  }
+}
+
+.float-card {
+  animation: cp-float 5.5s ease-in-out infinite;
+}
+
+.float-ornament {
+  animation: cp-float-ornament 6.5s ease-in-out infinite;
+}
+
+.float-delay-1 { animation-delay: -1.2s; }
+.float-delay-2 { animation-delay: -2.6s; }
+.float-delay-3 { animation-delay: -4s; }
+
+.cp-hero-chip {
+  box-shadow: var(--shadow-hero-chip);
+}
+
+/* Bagian 2: Pita biaya marquee */
+@keyframes cp-marquee {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.cp-marquee-track {
+  display: flex;
+  gap: 1.75rem;
+  width: max-content;
+  align-items: center;
+  animation: cp-marquee 24s linear infinite;
+  will-change: transform;
+}
+
+.cp-marquee-dot {
+  width: 0.875rem;
+  height: 0.875rem;
+  border-radius: 9999px;
+  flex-shrink: 0;
+  background: linear-gradient(135deg, var(--color-lens-start), var(--color-lens-end));
+}
+
+/* Bagian 3: Batang perbandingan uang Anda */
+.cp-bar-segment {
+  transition: width 0.8s cubic-bezier(0.3, 1.3, 0.5, 1);
+}
+
+/* Bagian 4: Kartu tumpuk Diskon UMK */
+.cp-stack-card {
+  box-shadow: var(--shadow-stack-card);
+  will-change: transform;
+}
+
+/* Bagian 6: Kartu balik 3D status */
+.cp-flip-card {
+  perspective: 900px;
+}
+
+.cp-flip-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cp-flip-card[data-flipped="true"] .cp-flip-inner {
+  transform: rotateY(180deg);
+}
+
+.cp-flip-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.cp-flip-back {
+  transform: rotateY(180deg);
+}
+
+/* Bagian 7: Gelembung obrolan FAQ */
+@keyframes cp-chat-pop {
+  from {
+    transform: scale(0.92);
+    opacity: 0.75;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.cp-chat-details[open] .cp-chat-answer {
+  animation: cp-chat-pop 0.35s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+
+/* Bagian 8: Gelombang lingkaran memancar di penutup CTA */
+@keyframes cp-cta-ring-pulse {
+  from {
+    transform: scale(0.4);
+    opacity: 0.75;
+  }
+  to {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+
+.cp-cta-ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 16.25rem;
+  height: 16.25rem;
+  margin-left: -8.125rem;
+  margin-top: -8.125rem;
+  border: 3px solid var(--color-cta-ring);
+  border-radius: 9999px;
+  pointer-events: none;
+  opacity: 0;
+  animation: cp-cta-ring-pulse 2.8s ease-out infinite;
+  will-change: transform, opacity;
+}
+
+.cp-cta-ring-delayed {
+  animation-delay: 1.4s;
+}
+
+/* Hormati preferensi sistem dan tombol jeda global pada seluruh animasi & transisi */
+@media (prefers-reduced-motion: reduce) {
+  .float-card,
+  .float-ornament,
+  .cp-marquee-track,
+  .cp-chat-answer,
+  .cp-cta-ring {
+    animation: none !important;
+  }
+
+  .cp-bar-segment,
+  .cp-flip-inner {
+    transition: none !important;
+  }
+
+  .cp-cta-ring {
+    opacity: 0.25 !important;
+    transform: scale(1.25) !important;
+  }
+}
+
+:root[data-motion-paused="true"] .float-card,
+:root[data-motion-paused="true"] .float-ornament,
+:root[data-motion-paused="true"] .cp-marquee-track,
+:root[data-motion-paused="true"] .cp-chat-answer,
+:root[data-motion-paused="true"] .cp-cta-ring {
+  animation-play-state: paused !important;
+  animation: none !important;
+}
+
+:root[data-motion-paused="true"] .cp-bar-segment,
+:root[data-motion-paused="true"] .cp-flip-inner {
+  transition: none !important;
+}
+
+:root[data-motion-paused="true"] .cp-cta-ring {
+  opacity: 0.25 !important;
+  transform: scale(1.25) !important;
 }

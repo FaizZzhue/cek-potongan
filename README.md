@@ -7,9 +7,13 @@
 
 ---
 
-## Masalah (Hipotesis Awal) & Solusi
-- **Hipotesis masalah (belum divalidasi dengan penjual asli):** Penjual UMK dan admin keuangannya diperkirakan kesulitan mencocokkan potongan marketplace per pesanan—termasuk penerapan diskon biaya layanan 50% untuk SKU terdaftar yang berlaku mulai tanggal tertentu—jika diperiksa manual pada ratusan baris laporan `.xlsx`/`.csv`.
-- **Solusi:** CekPotongan adalah aplikasi monolit modular TypeScript yang mem-parse laporan penghasilan (membuang kolom data pribadi pembeli lewat *allowlist*), memproses audit di *background worker* terhadap aturan tarif bertanggal yang terkunci versinya, menampilkan selisih per jenis pemeriksaan beserta alasan, dan menyediakan ekspor CSV/PDF.
+## Masalah (Riset Sekunder) & Solusi
+- **Landasan masalah dari sumber publik (berita, regulasi, & jurnal — tanpa wawancara langsung):**
+  - **Potongan berlapis & biaya baru:** Pemberitaan media ekonomi (*Kontan*, *Katadata*, *Kompas TV*) mencatat keluhan penjual UMKM atas akumulasi potongan (biaya administrasi, biaya layanan program XTRA, dan **Biaya Proses Pesanan Rp1.250** yang berlaku di Shopee Indonesia sejak **20 Juli 2025**) yang dapat menggerus margin secara signifikan, khususnya pada produk berharga rendah.
+  - **Diskon biaya layanan 50% UMK:** **Permen UMKM No. 3 Tahun 2026** dan **Kepmen UMKM No. 398 Tahun 2026** (efektif **25 Oktober 2026**) mengatur insentif potongan biaya layanan minimal 50% bagi UMK produk dalam negeri yang lolos verifikasi **SAPA UMKM** dengan daftar SKU terdaftar.
+  - **Kebutuhan rekonsiliasi:** Literatur akuntansi/pajak UMKM (*JOECY*, *Mekari*, *IDTax*) menekankan pentingnya rekonsiliasi rutin antara omzet kotor, potongan platform, dan dana cair bersih (*net settlement*).
+  - **Struktur laporan publik:** Dokumentasi Seller Centre dan panduan publik Excel Shopee (*Penghasilan Saya → Sudah Dilepas*) mengonfirmasi kolom inti (`No. Pesanan`, `Waktu Pesanan Dibuat`, `Tanggal Dana Dilepaskan`, `Biaya Administrasi`, `Biaya Layanan`, `Total Penghasilan`) serta keberadaan baris level Order sekaligus baris level SKU di sheet penghasilan.
+- **Solusi:** CekPotongan adalah aplikasi monolit modular TypeScript yang mem-parse laporan penghasilan (membuang kolom data pribadi pembeli lewat *allowlist* dan hanya memproses baris `Order`), memproses audit di *background worker* terhadap aturan tarif bertanggal yang terkunci versinya, menampilkan selisih per jenis pemeriksaan beserta alasan, dan menyediakan ekspor CSV/PDF.
 
 ---
 
@@ -121,5 +125,5 @@ npm --workspace @cek-potongan/web run dev
 
 ## Keterbatasan & Hal yang Belum Divalidasi
 - **Belum di-deploy publik:** Belum memiliki domain, VPS, akun Resend terverifikasi, dan penyimpanan backup off-site; sertifikat Let's Encrypt dan pengiriman email ke Resend sungguhan belum diverifikasi.
-- **Belum divalidasi dengan penjual & laporan asli:** Kesulitan penjual masih merupakan hipotesis awal; seluruh data uji, tarif, dan kunci jawaban bersifat sintetis/ilustratif.
-- **Asumsi format laporan:** Keberadaan kolom SKU dan jumlah barang pada laporan penghasilan asli, serta acuan tanggal perhitungan tarif (tanggal pesan vs tanggal cair), masih asumsi yang perlu diverifikasi pada ekspor laporan marketplace sungguhan.
+- **Belum divalidasi dengan berkas `.xlsx` mentah asli & observasi langsung penjual:** Landasan kebutuhan berasal dari riset sekunder (regulasi, berita, jurnal, dan dokumentasi publik), bukan wawancara langsung; seluruh data uji, tarif, dan kunci jawaban di repositori bersifat sintetis/ilustratif.
+- **Detail template ekspor asli yang masih perlu diverifikasi:** Posisi baris header persis pada seluruh versi template 2026, ejaan pasti kolom *Biaya Proses Pesanan* dan potongan *Diskon UMK 50%* pasca-Oktober 2026, keberadaan kolom SKU/jumlah barang langsung pada baris `Order` (vs baris anak SKU / *Order report* terpisah), perhitungan proporsional biaya proses pesanan untuk pesanan multi-produk, serta acuan tanggal tarif (tanggal pesan vs tanggal cair).

@@ -1,4 +1,4 @@
-import { AlertTriangle, ArrowRight, CheckCircle2, Download, FileCheck2, ShieldCheck, SlidersHorizontal, Upload } from "lucide-react";
+import { ArrowRight, CheckCircle2, Download, FileCheck2, ShieldCheck, SlidersHorizontal, Upload } from "lucide-react";
 import Link from "next/link";
 import { FeatureAuditIllustration, FeatureExportIllustration, FeatureShopIllustration, HeroBackdropIllustration } from "@/components/landing/LandingIllustrations";
 
@@ -47,17 +47,12 @@ export default function HomePage() {
 
         {/* Teks Hero Terpusat */}
         <div className="relative z-20 mx-auto mt-8 flex w-full max-w-3xl flex-col items-center text-center sm:mt-10">
-          <p className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3.5 py-1 text-xs font-medium text-white ring-1 ring-white/30">
-            <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span>MVP — Siap deploy, belum di-deploy publik · Data sintetis &amp; tarif ilustratif</span>
-          </p>
-
           <h1 className="mt-4 text-3xl font-bold tracking-tight text-white sm:text-5xl sm:leading-tight">
             Audit Potongan Marketplace Lebih Jelas &amp; Terukur
           </h1>
 
           <p className="mt-3 max-w-xl text-sm text-blue-50 sm:text-base">
-            Berdasarkan hipotesis awal yang belum divalidasi dengan penjual asli, pencocokan potongan dan diskon biaya layanan 50% secara manual per pesanan rentan terlewat. CekPotongan membantu memeriksanya terhadap aturan bertanggal.
+            Berangkat dari kebijakan potongan berlapis marketplace (termasuk biaya proses pesanan sejak Juli 2025 dan diskon biaya layanan 50% UMK pada Permen UMKM No. 3/2026), CekPotongan membantu memeriksa setiap baris laporan terhadap aturan tarif bertanggal.
           </p>
 
           <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
@@ -197,7 +192,7 @@ export default function HomePage() {
           <h2 id="catatan-jujur-judul" className="text-base font-semibold text-slate-900">Catatan Transparansi &amp; Batasan MVP</h2>
           <ul className="mt-3 list-disc space-y-1.5 pl-5 text-sm text-slate-700">
             <li>Bukan produk resmi Shopee atau marketplace mana pun, dan tidak meminta kredensial akun marketplace Anda.</li>
-            <li>Masih berstatus MVP (siap deploy lewat Docker Compose, belum di-deploy publik) dan belum divalidasi dengan laporan penghasilan asli penjual.</li>
+            <li>Masih berstatus MVP (siap deploy lewat Docker Compose, belum di-deploy publik). Kebutuhan disusun dari riset sekunder (regulasi, berita, jurnal, dan dokumentasi publik), namun belum divalidasi dengan berkas <code className="rounded bg-slate-200 px-1">.xlsx</code> mentah asli penjual.</li>
             <li>Pengujian dilakukan terhadap data sintetis dan kunci jawaban buatan sendiri dengan tarif contoh yang bersifat ilustratif.</li>
             <li>Tanpa aturan atau data lengkap, hasil pemeriksaan ditandai <code className="rounded bg-slate-200 px-1">tidak_dapat_dipastikan</code>, tidak pernah dianggap sesuai.</li>
           </ul>

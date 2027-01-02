@@ -16,11 +16,11 @@
 
 ### 0:00 – 0:25 | Pembuka & Status Jujur
 - **Layar:** Halaman `/` (landing page).
-- **Narasi:** “Ini CekPotongan, MVP aplikasi audit potongan marketplace per pesanan untuk penjual UMK. Masalah yang diangkat masih berupa hipotesis awal yang belum divalidasi ke penjual asli, dan proyek ini berstatus siap deploy (Docker Compose terverifikasi lokal), belum di-deploy publik. Demo ini memakai data sintetis dan tarif ilustratif.”
+- **Narasi:** “Ini CekPotongan, MVP aplikasi audit potongan marketplace per pesanan untuk penjual UMK. Latar belakangnya disusun dari riset sekunder — termasuk Biaya Proses Pesanan Shopee sejak Juli 2025 dan diskon biaya layanan 50% UMK pada Permen UMKM No. 3 Tahun 2026 — namun belum divalidasi langsung dengan file laporan mentah penjual. Proyek ini berstatus siap deploy lewat Docker Compose, belum di-deploy publik, dan demo ini memakai data sintetis serta tarif ilustratif.”
 
 ### 0:25 – 0:55 | Arsitektur & CI Hijau
 - **Layar:** Diagram arsitektur di `README.md` + halaman GitHub Actions CI yang hijau.
-- **Narasi:** “Arsitekturnya monolit modular TypeScript: Next.js untuk web, worker terpisah memakai `pg-boss` untuk parse dan audit, PostgreSQL + Drizzle ORM, serta `audit-engine` berupa fungsi murni yang teruji 606/606 baris terhadap data sintetis dan kunci jawaban buatan sendiri. Seluruh 25 berkas tes termasuk PostgreSQL berjalan otomatis di GitHub Actions.”
+- **Narasi:** “Arsitekturnya monolit modular TypeScript: Next.js untuk web, worker terpisah memakai `pg-boss` untuk parse dan audit, PostgreSQL + Drizzle ORM, serta `audit-engine` berupa fungsi murni yang teruji 606/606 baris terhadap data sintetis dan kunci jawaban buatan sendiri. Seluruh 26 berkas tes termasuk PostgreSQL berjalan otomatis di GitHub Actions.”
 
 ### 0:55 – 1:40 | Daftar, Verifikasi, & Profil Toko
 - **Layar:** `/register` → `/verify-email` *(potong/buramkan token di terminal & URL bar)* → `/login` → `/shop`.
